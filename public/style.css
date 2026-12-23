@@ -36,7 +36,7 @@ body {
   text-align: center;
   width: 400px;
 }
-.dashboard-card.wide { width: 500px; }
+#screen-bidding .dashboard-card { width: min(620px, 96vw); }
 
 .game-title {
   font-size: 2.2rem;
@@ -157,6 +157,8 @@ body {
   grid-template-columns: repeat(6, 1fr);
   gap: 8px;
   margin-top: 16px;
+  overflow-y: auto;
+  max-height: 70vh;
 }
 .bid-btn {
   padding: 12px 6px;
@@ -406,3 +408,5 @@ body {
   .card:hover { margin: 0 -4px; }
   #scoreboard { font-size: 0.75rem; padding: 6px; }
 }
+
+.dashboard-card.wide { width: min(540px, 96vw); }

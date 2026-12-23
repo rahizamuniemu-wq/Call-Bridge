@@ -313,33 +313,57 @@ function startRound(roomId) {
   if (!room) return;
   const ordered = getOrderedPlayers(room);
 
-  room.phase = 'bidding';
+  // Deal cards first, show them to players before bidding starts
+  room.phase = 'dealing';
   room.hands = dealCards(room.mode, ordered);
   room.calls = {};
   room.trickCount = {};
   room.currentTrick = [];
   ordered.forEach(p => { room.trickCount[p.id] = 0; });
-
-  // Bidding order starts from player at seat 0 (or previous round winner)
   room.biddingOrder = ordered.map(p => p.id);
   room.biddingIndex = 0;
+  room.bidsReceived = {}; // track who has bid (simultaneous bidding)
 
   broadcastRoomState(roomId);
+
+  // After 3 seconds of seeing cards, move to bidding phase
+  setTimeout(() => {
+    room.phase = 'bidding';
+    broadcastRoomState(roomId);
+  }, 3000);
 }
 
 function advanceBidding(roomId) {
   const room = getRoomSafe(roomId);
   if (!room) return;
 
-  room.biddingIndex++;
-  if (room.biddingIndex >= room.biddingOrder.length) {
-    // All bids placed, start playing
-    room.phase = 'playing';
-    room.currentPlayerIndex = 0;
-    room.leadPlayerIndex = 0;
-    room.currentTrick = [];
-    room.suitsBroken = { '♠': false, '♥': false, '♦': false, '♣': false };
+  const ordered = getOrderedPlayers(room);
+
+  // Check if ALL players have bid
+  const allBid = ordered.every(p => room.calls[p.id] !== undefined);
+  if (!allBid) {
+    // Still waiting for others — just broadcast updated state
+    broadcastRoomState(roomId);
+    return;
   }
+
+  // All bids in — find who goes first
+  // Player with highest bid goes first; ties broken randomly
+  let maxBid = -1;
+  ordered.forEach(p => {
+    if ((room.calls[p.id] ?? 0) > maxBid) maxBid = room.calls[p.id];
+  });
+
+  const topBidders = ordered.filter(p => room.calls[p.id] === maxBid);
+  const firstPlayer = topBidders[Math.floor(Math.random() * topBidders.length)];
+  const firstIndex = ordered.findIndex(p => p.id === firstPlayer.id);
+
+  room.phase = 'playing';
+  room.currentPlayerIndex = firstIndex;
+  room.leadPlayerIndex = firstIndex;
+  room.currentTrick = [];
+  room.suitsBroken = { '♠': false, '♥': false, '♦': false, '♣': false };
+
   broadcastRoomState(roomId);
 }
 
@@ -481,7 +505,11 @@ io.on('connection', (socket) => {
   socket.on('placeBid', ({ roomId, bid }) => {
     const room = getRoomSafe(roomId);
     if (!room || room.phase !== 'bidding') return;
-    if (room.biddingOrder[room.biddingIndex] !== socket.id) return;
+
+    // Check this player is in the room and hasn't bid yet
+    const player = room.players.find(p => p.id === socket.id);
+    if (!player) return;
+    if (room.calls[socket.id] !== undefined) return; // already bid
 
     const max = room.mode === '3player' ? 18 : 13;
     if (bid < 0 || bid > max) return;

@@ -129,7 +129,6 @@ socket.on('gameState', (state) => {
   gameState = state;
   myId = state.myId;
 
-  // Update waiting room
   if (state.phase === 'lobby') {
     renderWaitingRoom(state);
     if (document.getElementById('screen-game').classList.contains('active') ||
@@ -138,6 +137,13 @@ socket.on('gameState', (state) => {
     } else {
       showScreen('screen-waiting');
     }
+    return;
+  }
+
+  // Show cards to player before bidding opens
+  if (state.phase === 'dealing') {
+    renderDealingScreen(state);
+    showScreen('screen-bidding');
     return;
   }
 
@@ -199,50 +205,82 @@ function renderWaitingRoom(state) {
   }
 }
 
-// ==================== BIDDING SCREEN RENDER ====================
+// ==================== DEALING SCREEN (see cards before bidding) ====================
 
-function renderBiddingScreen(state) {
-  const isMyTurn = state.biddingPlayerId === myId;
-  const me = state.players.find(p => p.id === myId);
-
-  document.getElementById('bid-title').innerText =
-    isMyTurn ? 'Your Turn — Place Your Call' : 'Bidding in progress…';
-  document.getElementById('bid-subtitle').innerText =
-    isMyTurn
-      ? `How many tricks will you win? (0–${state.maxCall})`
-      : `Waiting for ${state.players.find(p => p.id === state.biddingPlayerId)?.name ?? '?'} to bid…`;
+function renderDealingScreen(state) {
+  document.getElementById('bid-title').innerText = '🃏 Your Cards';
+  document.getElementById('bid-subtitle').innerText = 'Bidding opens in 3 seconds — study your hand!';
 
   const container = document.getElementById('bid-buttons');
   container.innerHTML = '';
 
-  if (isMyTurn) {
-    document.getElementById('bid-waiting-msg').style.display = 'none';
-    for (let i = 0; i <= state.maxCall; i++) {
-      const btn = document.createElement('button');
-      btn.className = 'bid-btn';
-      btn.innerText = i;
-      btn.onclick = () => placeBid(i);
-      container.appendChild(btn);
-    }
-  } else {
-    document.getElementById('bid-waiting-msg').style.display = 'block';
-    // Show what others have bid so far
+  // Show the player their hand as actual cards
+  const handDiv = document.createElement('div');
+  handDiv.style.cssText = 'display:flex; flex-wrap:wrap; justify-content:center; gap:4px; margin-top:12px;';
+  state.myHand.forEach(card => {
+    handDiv.innerHTML += buildCardHTML(card, true); // disabled (not clickable yet)
+  });
+  container.appendChild(handDiv);
+
+  document.getElementById('bid-waiting-msg').style.display = 'none';
+}
+
+// ==================== BIDDING SCREEN RENDER ====================
+
+function renderBiddingScreen(state) {
+  const alreadyBid = state.calls[myId] !== undefined;
+  const totalPlayers = state.players.length;
+  const bidsIn = state.players.filter(p => state.calls[p.id] !== undefined).length;
+
+  if (alreadyBid) {
+    // Waiting for others
+    document.getElementById('bid-title').innerText = 'Waiting for others…';
+    document.getElementById('bid-subtitle').innerText = `${bidsIn} / ${totalPlayers} players have bid`;
+    const container = document.getElementById('bid-buttons');
+    container.innerHTML = `<p style="color:#52b788; grid-column:1/-1; font-size:1.1rem;">You called: <strong>${state.calls[myId]}</strong></p>`;
+
+    // Show who has bid (without revealing their number)
     state.players.forEach(p => {
-      if (state.calls[p.id] !== undefined) {
+      if (p.id !== myId && state.calls[p.id] !== undefined) {
         const info = document.createElement('div');
-        info.style.cssText = 'color:#74c69d; margin:4px 0; font-size:0.9rem;';
-        info.innerText = `${p.name}: called ${state.calls[p.id]}`;
+        info.style.cssText = 'color:#74c69d; margin:4px 0; font-size:0.9rem; grid-column:1/-1;';
+        info.innerText = `✅ ${p.name} has placed their bid`;
         container.appendChild(info);
       }
     });
+
+    document.getElementById('bid-waiting-msg').style.display = 'none';
+    return;
+  }
+
+  // My turn to bid — show cards + bid buttons together
+  document.getElementById('bid-title').innerText = 'Place Your Call';
+  document.getElementById('bid-subtitle').innerText = `See your cards and pick how many tricks you'll win (0–${state.maxCall})`;
+  document.getElementById('bid-waiting-msg').style.display = 'none';
+
+  const container = document.getElementById('bid-buttons');
+  container.innerHTML = '';
+
+  // Show hand above bid buttons
+  const handDiv = document.createElement('div');
+  handDiv.style.cssText = 'display:flex; flex-wrap:wrap; justify-content:center; gap:4px; margin-bottom:14px; grid-column:1/-1;';
+  state.myHand.forEach(card => {
+    handDiv.innerHTML += buildCardHTML(card, true);
+  });
+  container.appendChild(handDiv);
+
+  // Bid number buttons
+  for (let i = 0; i <= state.maxCall; i++) {
+    const btn = document.createElement('button');
+    btn.className = 'bid-btn';
+    btn.innerText = i;
+    btn.onclick = () => placeBid(i);
+    container.appendChild(btn);
   }
 }
 
 function placeBid(value) {
   socket.emit('placeBid', { roomId: currentRoomId, bid: value });
-  document.getElementById('bid-waiting-msg').style.display = 'block';
-  document.getElementById('bid-buttons').innerHTML =
-    `<p style="color:#52b788; grid-column:1/-1;">You called: <strong>${value}</strong>. Waiting for others…</p>`;
 }
 
 // ==================== GAME SCREEN RENDER ====================
