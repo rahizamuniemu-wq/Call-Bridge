@@ -115,49 +115,34 @@ function isLegalPlay(card, hand, trick, mode, suitsBroken, firstTrickOfRound) {
   const effectiveLead = getEffectiveLead(trick, mode);
   const isLeading = trick.length === 0;
 
-  // ── First-card-of-round restriction ──────────────────────────────────────
-  // The very first lead of a round cannot be spade or joker,
-  // UNLESS the player's entire hand is spades/jokers (forced).
+  // ── Only restriction: very first lead of the round cannot be spade or joker
+  // (unless the entire hand is spades/jokers — then forced)
   if (isLeading && firstTrickOfRound) {
     const hasSomethingElse = hand.some(c => !c.isJoker && c.suit !== '♠');
     if (hasSomethingElse) {
       if (card.suit === '♠' || card.isJoker) return false;
     }
-    // If hand is all spades/jokers, anything is legal (forced)
     return true;
   }
 
   // ── Joker rules (3-player only) ───────────────────────────────────────────
   if (card.isJoker) {
     if (mode === '3player') {
-      if (!effectiveLead) return true; // leading with joker is fine after first trick
+      if (!effectiveLead) return true;
       const hasLead = hand.some(c => !c.isJoker && c.suit === effectiveLead);
       return !hasLead;
     }
     return false; // no jokers in 4-player
   }
 
-  // ── Normal lead ───────────────────────────────────────────────────────────
-  if (!effectiveLead) {
-    // Leading a spade: only allowed if spades have been broken
-    if (card.suit === '♠') {
-      const hasSomethingElse = hand.some(c => !c.isJoker && c.suit !== '♠');
-      return !hasSomethingElse || suitsBroken['♠'];
-    }
-    return true;
-  }
+  // ── Leading (first card of a trick, not the opening restriction) ──────────
+  if (!effectiveLead) return true; // can lead anything including spade
 
   // ── Following suit ────────────────────────────────────────────────────────
   const hasLead = hand.some(c => !c.isJoker && c.suit === effectiveLead);
-  if (hasLead) return card.suit === effectiveLead;
+  if (hasLead) return card.suit === effectiveLead; // must follow suit
 
-  if (mode === '4player') {
-    const hasSpade = hand.some(c => c.suit === '♠');
-    if (hasSpade) return card.suit === '♠';
-    return true;
-  }
-
-  // 3-player: no lead suit → anything is legal (joker handled above)
+  // Can't follow suit — play anything (spade, joker in 3p, or any other card)
   return true;
 }
 
