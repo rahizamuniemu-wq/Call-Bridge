@@ -111,21 +111,43 @@ function sortHand(hand) {
  *   - After a joker, the next non-joker card becomes the effective leadSuit.
  *   - If ALL played cards so far are jokers, any card is legal.
  */
-function isLegalPlay(card, hand, trick, mode, suitsBroken) {
+function isLegalPlay(card, hand, trick, mode, suitsBroken, firstTrickOfRound) {
   const effectiveLead = getEffectiveLead(trick, mode);
+  const isLeading = trick.length === 0;
 
+  // ── First-card-of-round restriction ──────────────────────────────────────
+  // The very first lead of a round cannot be spade or joker,
+  // UNLESS the player's entire hand is spades/jokers (forced).
+  if (isLeading && firstTrickOfRound) {
+    const hasSomethingElse = hand.some(c => !c.isJoker && c.suit !== '♠');
+    if (hasSomethingElse) {
+      if (card.suit === '♠' || card.isJoker) return false;
+    }
+    // If hand is all spades/jokers, anything is legal (forced)
+    return true;
+  }
+
+  // ── Joker rules (3-player only) ───────────────────────────────────────────
   if (card.isJoker) {
     if (mode === '3player') {
-      // Joker legal only when you can't follow the effective lead suit
-      if (!effectiveLead) return true; // first card of trick, joker is fine
+      if (!effectiveLead) return true; // leading with joker is fine after first trick
       const hasLead = hand.some(c => !c.isJoker && c.suit === effectiveLead);
       return !hasLead;
     }
     return false; // no jokers in 4-player
   }
 
-  if (!effectiveLead) return true; // you are leading
+  // ── Normal lead ───────────────────────────────────────────────────────────
+  if (!effectiveLead) {
+    // Leading a spade: only allowed if spades have been broken
+    if (card.suit === '♠') {
+      const hasSomethingElse = hand.some(c => !c.isJoker && c.suit !== '♠');
+      return !hasSomethingElse || suitsBroken['♠'];
+    }
+    return true;
+  }
 
+  // ── Following suit ────────────────────────────────────────────────────────
   const hasLead = hand.some(c => !c.isJoker && c.suit === effectiveLead);
   if (hasLead) return card.suit === effectiveLead;
 
@@ -135,7 +157,7 @@ function isLegalPlay(card, hand, trick, mode, suitsBroken) {
     return true;
   }
 
-  // 3-player: if no lead suit, can play anything including joker (handled above)
+  // 3-player: no lead suit → anything is legal (joker handled above)
   return true;
 }
 
@@ -227,11 +249,18 @@ function determineTrickWinner(trick, mode) {
   return winner.playerId;
 }
 
-// Scoring: exact call = 10 + call * 2; each extra trick = -1; short = -call * 2
+// Scoring rules:
+// - Exact call: call × 10
+// - 1 extra trick: call × 10 + 1
+// - 2+ extra tricks: -(call × 10)
+// - Short (fewer than called): -(call × 10)
 function computeScore(call, tricks) {
-  if (tricks === call) return 10 + call * 2;
-  if (tricks > call) return 10 + call * 2 - (tricks - call);
-  return -(call * 2);
+  const extra = tricks - call;
+  if (extra === 0) return call * 10;
+  if (extra === 1) return call * 10 + 1;
+  if (extra >= 2) return -(call * 10);
+  // short
+  return -(call * 10);
 }
 
 // ─── Room management ─────────────────────────────────────────────────────────
@@ -242,7 +271,7 @@ function createRoom(mode, hostId, hostName) {
     id: roomId,
     mode, // '3player' | '4player'
     hostId,
-    phase: 'lobby', // lobby → bidding → playing → round_end → game_end
+    phase: 'lobby', // lobby → dealing → bidding → playing → round_end → game_end
     players: [{ id: hostId, name: hostName, seat: 0 }],
     maxPlayers: mode === '4player' ? 4 : 3,
     hands: {},
@@ -252,10 +281,12 @@ function createRoom(mode, hostId, hostName) {
     scores: {},
     currentTrick: [],
     round: 1,
-    maxRounds: 5,
+    winScore: 500,        // game ends when any player reaches this
     currentPlayerIndex: 0,
     leadPlayerIndex: 0,
     suitsBroken: { '♠': false, '♥': false, '♦': false, '♣': false },
+    spadesOpened: false,  // spades can't lead until opened
+    firstTrickOfRound: true, // first lead of a round: no spade/joker
     biddingOrder: [],
     biddingIndex: 0,
   };
@@ -291,7 +322,7 @@ function broadcastRoomState(roomId) {
       mode: room.mode,
       phase: room.phase,
       round: room.round,
-      maxRounds: room.maxRounds,
+      winScore: room.winScore,
       players: ordered,
       myId: p.id,
       myHand,
@@ -304,6 +335,8 @@ function broadcastRoomState(roomId) {
       leadPlayerId: ordered[room.leadPlayerIndex]?.id,
       biddingPlayerId: room.phase === 'bidding' ? room.biddingOrder[room.biddingIndex] : null,
       maxCall: room.mode === '3player' ? 18 : 13,
+      spadesOpened: room.spadesOpened,
+      firstTrickOfRound: room.firstTrickOfRound,
     });
   });
 }
@@ -319,10 +352,12 @@ function startRound(roomId) {
   room.calls = {};
   room.trickCount = {};
   room.currentTrick = [];
+  room.spadesOpened = false;
+  room.firstTrickOfRound = true;
   ordered.forEach(p => { room.trickCount[p.id] = 0; });
   room.biddingOrder = ordered.map(p => p.id);
   room.biddingIndex = 0;
-  room.bidsReceived = {}; // track who has bid (simultaneous bidding)
+  room.bidsReceived = {};
 
   broadcastRoomState(roomId);
 
@@ -362,6 +397,7 @@ function advanceBidding(roomId) {
   room.currentPlayerIndex = firstIndex;
   room.leadPlayerIndex = firstIndex;
   room.currentTrick = [];
+  room.firstTrickOfRound = true;
   room.suitsBroken = { '♠': false, '♥': false, '♦': false, '♣': false };
 
   broadcastRoomState(roomId);
@@ -383,15 +419,25 @@ function handleCardPlay(roomId, playerId, card) {
   if (cardIndex === -1) return { error: 'Card not in hand' };
 
   // Legality check
-  if (!isLegalPlay(card, hand, room.currentTrick, room.mode, room.suitsBroken)) {
+  if (!isLegalPlay(card, hand, room.currentTrick, room.mode, room.suitsBroken, room.firstTrickOfRound)) {
     return { error: 'Illegal play' };
   }
 
   // Remove from hand
   hand.splice(cardIndex, 1);
 
-  // Track suits broken (3-player: when a player can't follow and plays something else)
-  if (!card.isJoker) room.suitsBroken[card.suit] = true;
+  // Track spades being broken (when someone plays spade not as lead suit)
+  if (!card.isJoker && card.suit === '♠') {
+    room.spadesOpened = true;
+    room.suitsBroken['♠'] = true;
+  } else if (!card.isJoker) {
+    room.suitsBroken[card.suit] = true;
+  }
+
+  // First card played in a trick clears the firstTrickOfRound flag
+  if (room.currentTrick.length === 0) {
+    room.firstTrickOfRound = false;
+  }
 
   // Add to trick
   room.currentTrick.push({ playerId, card });
@@ -457,9 +503,11 @@ function endRound(roomId) {
   room.phase = 'round_end';
   broadcastRoomState(roomId);
 
-  // Auto advance after 5 seconds
+  // Check if any player has reached 500 — game over
+  const gameOver = ordered.some(p => (room.scores[p.id] || 0) >= room.winScore);
+
   setTimeout(() => {
-    if (room.round >= room.maxRounds) {
+    if (gameOver) {
       room.phase = 'game_end';
       broadcastRoomState(roomId);
     } else {

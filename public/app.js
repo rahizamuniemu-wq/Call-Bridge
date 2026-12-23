@@ -291,7 +291,10 @@ function renderGameScreen(state) {
   const isMyTurn = state.currentPlayerId === myId;
 
   // Header
-  document.getElementById('hdr-round').innerText = `${state.round} / ${state.maxRounds}`;
+  document.getElementById('hdr-round').innerText = `${state.round}`;
+  if (document.getElementById('hdr-winscore')) {
+    document.getElementById('hdr-winscore').innerText = state.winScore || 500;
+  }
   document.getElementById('hdr-room').innerText = state.roomId || currentRoomId || '—';
 
   const effectiveLead = getEffectiveLead(state.currentTrick, state.mode);
@@ -364,7 +367,7 @@ function renderMyHand(state, isMyTurn) {
   container.innerHTML = '';
 
   state.myHand.forEach((card) => {
-    const legal = isMyTurn && isLegalOnClient(card, state.myHand, state.currentTrick, state.mode);
+    const legal = isMyTurn && isLegalOnClient(card, state.myHand, state.currentTrick, state.mode, state.suitsBroken, state.firstTrickOfRound);
     const el = document.createElement('div');
     el.innerHTML = buildCardHTML(card, !isMyTurn || !legal);
     const cardEl = el.firstChild;
@@ -403,8 +406,18 @@ function getEffectiveLead(trick, mode) {
   return null;
 }
 
-function isLegalOnClient(card, hand, trick, mode) {
+function isLegalOnClient(card, hand, trick, mode, suitsBroken, firstTrickOfRound) {
   const effectiveLead = getEffectiveLead(trick, mode);
+  const isLeading = trick.length === 0;
+
+  // First lead of a round: no spade or joker (unless hand forces it)
+  if (isLeading && firstTrickOfRound) {
+    const hasSomethingElse = hand.some(c => !c.isJoker && c.suit !== '♠');
+    if (hasSomethingElse) {
+      if (card.suit === '♠' || card.isJoker) return false;
+    }
+    return true;
+  }
 
   if (card.isJoker) {
     if (mode !== '3player') return false;
@@ -413,7 +426,14 @@ function isLegalOnClient(card, hand, trick, mode) {
     return !hasLead;
   }
 
-  if (!effectiveLead) return true;
+  if (!effectiveLead) {
+    // Leading spade only if spades broken
+    if (card.suit === '♠') {
+      const hasSomethingElse = hand.some(c => !c.isJoker && c.suit !== '♠');
+      return !hasSomethingElse || (suitsBroken && suitsBroken['♠']);
+    }
+    return true;
+  }
 
   const hasLead = hand.some(c => !c.isJoker && c.suit === effectiveLead);
   if (hasLead) return card.suit === effectiveLead;
@@ -436,21 +456,21 @@ function playCard(card) {
 // ==================== ROUND END RENDER ====================
 
 function renderRoundEnd(state) {
-  document.getElementById('round-end-title').innerText =
-    `Round ${state.round} Complete`;
+  document.getElementById('round-end-title').innerText = `Round ${state.round} Complete`;
 
   const scores = document.getElementById('round-scores');
   scores.innerHTML = '';
 
   const table = document.createElement('table');
   table.className = 'score-table';
-  table.innerHTML = `<tr><th>Player</th><th>Call</th><th>Tricks</th><th>Round Pts</th><th>Total</th></tr>`;
+  table.innerHTML = `<tr><th>Player</th><th>Call</th><th>Tricks</th><th>Round Pts</th><th>Total</th><th>To 500</th></tr>`;
 
   state.players.forEach(p => {
     const call = state.calls[p.id] ?? 0;
     const tricks = state.trickCount[p.id] ?? 0;
     const roundPts = computeScoreClient(call, tricks);
     const total = state.scores[p.id] ?? 0;
+    const remaining = Math.max(0, (state.winScore || 500) - total);
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td>${p.name}${p.id === myId ? ' (You)' : ''}</td>
@@ -458,8 +478,8 @@ function renderRoundEnd(state) {
       <td>${tricks}</td>
       <td style="color:${roundPts >= 0 ? '#52b788' : '#e76f51'}">${roundPts >= 0 ? '+' : ''}${roundPts}</td>
       <td><strong>${total}</strong></td>
+      <td style="color:#b7e4c7">${remaining}</td>
     `;
-    scores.appendChild(table);
     table.appendChild(tr);
   });
 
@@ -467,9 +487,11 @@ function renderRoundEnd(state) {
 }
 
 function computeScoreClient(call, tricks) {
-  if (tricks === call) return 10 + call * 2;
-  if (tricks > call) return 10 + call * 2 - (tricks - call);
-  return -(call * 2);
+  const extra = tricks - call;
+  if (extra === 0) return call * 10;
+  if (extra === 1) return call * 10 + 1;
+  if (extra >= 2) return -(call * 10);
+  return -(call * 10); // short
 }
 
 // ==================== GAME END RENDER ====================
