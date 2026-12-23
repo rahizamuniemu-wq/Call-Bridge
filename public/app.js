@@ -1,7 +1,8 @@
 // ==================== SOCKET SETUP ====================
-// Allow both polling and websocket — polling uses sticky sessions on Render
+// WEBSOCKET ONLY — must match server. Polling does separate HTTP requests
+// which Render routes to random instances, causing "room not found".
 const socket = io({
-  transports: ['polling', 'websocket']
+  transports: ['websocket']
 });
 
 // Keep-alive ping every 25 seconds so Render free tier doesn't spin down mid-game

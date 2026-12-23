@@ -7,15 +7,15 @@ const crypto = require('crypto');
 const app = express();
 const server = http.createServer(app);
 
-// Force websocket-only transport so Render doesn't split connections across instances
+// WEBSOCKET ONLY — no polling. Polling uses separate HTTP requests which
+// Render's load balancer can route to different instances, causing "room not found".
+// Websocket is a single persistent connection, always hits the same instance.
 const io = new Server(server, {
-  transports: ['websocket', 'polling'], // allow both but prefer websocket
-  allowEIO3: true,
+  transports: ['websocket'],
   cors: {
     origin: '*',
     methods: ['GET', 'POST']
   },
-  // Increase ping timeouts to prevent reconnections
   pingTimeout: 60000,
   pingInterval: 25000,
 });
@@ -588,6 +588,11 @@ io.on('connection', (socket) => {
 });
 
 const PORT = process.env.PORT || 3000;
+// WEB_CONCURRENCY must be 1 — multiple processes each have separate memory,
+// so rooms created by one process are invisible to another.
+if (process.env.WEB_CONCURRENCY && parseInt(process.env.WEB_CONCURRENCY) > 1) {
+  console.warn('WARNING: WEB_CONCURRENCY > 1 will break room sharing. Set it to 1 in Render environment variables.');
+}
 server.listen(PORT, '0.0.0.0', () => {
   const { networkInterfaces } = require('os');
   const nets = networkInterfaces();
