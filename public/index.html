@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Call Bridge Card Game</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ==================== LOBBY / HOME SCREEN ==================== -->
+  <div id="screen-lobby" class="screen active">
+    <div class="dashboard-card">
+      <h1 class="game-title">♠ CALL BRIDGE ♠</h1>
+      <p class="subtitle">Multiplayer Card Game</p>
+
+      <div class="menu-options" id="home-menu">
+        <button class="menu-btn primary" onclick="showCreateMenu()">🎮 Create Room</button>
+        <button class="menu-btn primary" onclick="showJoinMenu()">🔗 Join with Link / Code</button>
+        <button class="menu-btn secondary" onclick="showHowToPlay()">ℹ️ How to Play</button>
+      </div>
+
+      <!-- Create Room -->
+      <div class="menu-options hidden" id="create-menu">
+        <h2>Create a Room</h2>
+        <input class="text-input" id="create-name" type="text" placeholder="Your name" maxlength="16" />
+        <div class="mode-toggle">
+          <button class="mode-btn active" id="btn-4p" onclick="selectMode('4player')">4 Players (Classic)</button>
+          <button class="mode-btn" id="btn-3p" onclick="selectMode('3player')">3 Players (Jokers)</button>
+        </div>
+        <button class="menu-btn primary" onclick="createRoom()">Create Room →</button>
+        <button class="menu-btn cancel-btn" onclick="showHomeMenu()">← Back</button>
+      </div>
+
+      <!-- Join Room -->
+      <div class="menu-options hidden" id="join-menu">
+        <h2>Join a Room</h2>
+        <input class="text-input" id="join-name" type="text" placeholder="Your name" maxlength="16" />
+        <input class="text-input" id="join-code" type="text" placeholder="Room code (e.g. A3F9C1)" maxlength="8" style="text-transform:uppercase"/>
+        <button class="menu-btn primary" onclick="joinRoom()">Join Room →</button>
+        <button class="menu-btn cancel-btn" onclick="showHomeMenu()">← Back</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== WAITING ROOM ==================== -->
+  <div id="screen-waiting" class="screen">
+    <div class="dashboard-card wide">
+      <h2 class="game-title" style="font-size:1.6rem">Waiting for Players…</h2>
+      <div class="room-link-box">
+        <p>Share this code or link:</p>
+        <div class="room-code" id="room-code-display">------</div>
+        <a class="room-link" id="room-link-display" href="#" target="_blank">-</a>
+        <button class="menu-btn secondary small" onclick="copyLink()">📋 Copy Link</button>
+      </div>
+      <div id="waiting-players" class="player-list"></div>
+      <p class="hint" id="waiting-hint">Game starts automatically when all players join.</p>
+      <button class="menu-btn cancel-btn" onclick="leaveGame()">← Leave</button>
+    </div>
+  </div>
+
+  <!-- ==================== BIDDING SCREEN ==================== -->
+  <div id="screen-bidding" class="screen">
+    <div class="dashboard-card wide">
+      <h2 id="bid-title">Place Your Call</h2>
+      <p id="bid-subtitle">How many tricks will you win?</p>
+      <div class="bid-buttons" id="bid-buttons"></div>
+      <p class="hint" id="bid-waiting-msg" style="display:none">Waiting for other players to bid…</p>
+    </div>
+  </div>
+
+  <!-- ==================== GAME SCREEN ==================== -->
+  <div id="screen-game" class="screen">
+    <!-- Scoreboard -->
+    <header id="scoreboard">
+      <div class="info-box">Round: <span id="hdr-round">1</span></div>
+      <div class="info-box">Lead: <span id="hdr-lead">—</span></div>
+      <div class="info-box">Turn: <span id="hdr-turn">—</span></div>
+      <div class="info-box room-code-inline">Room: <span id="hdr-room">—</span></div>
+      <button class="small-btn" onclick="leaveGame()">Quit</button>
+    </header>
+
+    <div id="game-table">
+      <!-- Slots filled dynamically based on 3 or 4 players -->
+      <div id="trick-area">
+        <div id="trick-cards"></div>
+        <div id="message-overlay">Game starting…</div>
+      </div>
+      <div id="opponents-row"></div>
+      <div id="player-south-area">
+        <div class="player-info" id="my-info"></div>
+        <div class="hand card-container" id="hand-south"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ROUND END ==================== -->
+  <div id="screen-round-end" class="screen">
+    <div class="dashboard-card wide">
+      <h2 id="round-end-title">Round Over</h2>
+      <div id="round-scores"></div>
+      <p class="hint">Next round starts in 5 seconds…</p>
+    </div>
+  </div>
+
+  <!-- ==================== GAME END ==================== -->
+  <div id="screen-game-end" class="screen">
+    <div class="dashboard-card wide">
+      <h2 id="game-end-title">🏆 Game Over!</h2>
+      <div id="final-scores"></div>
+      <button class="menu-btn primary" onclick="leaveGame()">🏠 Main Menu</button>
+    </div>
+  </div>
+
+  <!-- ==================== HOW TO PLAY ==================== -->
+  <div id="screen-howto" class="screen">
+    <div class="dashboard-card wide" style="overflow-y:auto; max-height:90vh;">
+      <h2>How to Play</h2>
+      <div class="howto-content">
+        <h3>4-Player Mode (Classic)</h3>
+        <ul>
+          <li>52-card deck, 13 cards each.</li>
+          <li>♠ Spades are permanent trumps.</li>
+          <li>You must follow the led suit. If you can't, play a Spade. If no Spade, play anything.</li>
+          <li>Call (bid) how many tricks you'll win before the round starts.</li>
+          <li>Score: exact call → 10 + call×2 pts. Each extra trick → −1 pt. Short → −call×2 pts.</li>
+        </ul>
+        <h3>3-Player Mode (With Jokers)</h3>
+        <ul>
+          <li>54-card deck (52 + 2 Jokers), 18 cards each. Max call is 18.</li>
+          <li>♠ Spades are still permanent trumps.</li>
+          <li>You can play a Joker when you have no cards of the led suit (treat it like a trump bypass).</li>
+          <li>A Joker is NOT a winning card — it passes initiative.</li>
+          <li>The first non-Joker card played in a trick sets the suit for that trick.</li>
+          <li>If the previous card was a Joker, you may play ANY card (it becomes the new lead).</li>
+          <li>If all players play Jokers, the last player wins the trick.</li>
+          <li>If the first two players play Jokers and the third plays any card, the third player wins.</li>
+        </ul>
+      </div>
+      <button class="menu-btn cancel-btn" onclick="showHomeMenu(); showScreen('screen-lobby')">← Back</button>
+    </div>
+  </div>
+
+  <!-- Trick result toast -->
+  <div id="trick-toast" class="trick-toast hidden"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,408 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+  background-color: #0f281e;
+  color: #ffffff;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+/* ==================== SCREENS ==================== */
+.screen {
+  display: none;
+  width: 100vw;
+  height: 100vh;
+  justify-content: center;
+  align-items: center;
+}
+.screen.active { display: flex; }
+
+/* ==================== DASHBOARD CARD ==================== */
+#screen-lobby, #screen-waiting, #screen-bidding, #screen-round-end, #screen-game-end, #screen-howto {
+  background: radial-gradient(circle, #1b4332 0%, #081c15 100%);
+}
+
+.dashboard-card {
+  background: rgba(8, 28, 21, 0.9);
+  padding: 36px 28px;
+  border-radius: 20px;
+  border: 2px solid #2d6a4f;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+  text-align: center;
+  width: 400px;
+}
+.dashboard-card.wide { width: 500px; }
+
+.game-title {
+  font-size: 2.2rem;
+  color: #52b788;
+  margin-bottom: 6px;
+  letter-spacing: 2px;
+}
+.subtitle { color: #b7e4c7; font-size: 0.95rem; margin-bottom: 25px; }
+
+/* ==================== MENU BUTTONS ==================== */
+.menu-options { display: flex; flex-direction: column; gap: 12px; }
+.menu-options.hidden { display: none; }
+
+.menu-btn {
+  padding: 13px;
+  border: none;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.menu-btn.primary { background: #2d6a4f; color: white; }
+.menu-btn.primary:hover { background: #40916c; transform: translateY(-2px); }
+.menu-btn.secondary { background: rgba(255,255,255,0.1); color: #d8f3dc; }
+.menu-btn.secondary:hover { background: rgba(255,255,255,0.2); }
+.menu-btn.small { padding: 8px 14px; font-size: 0.85rem; }
+.menu-btn.cancel-btn { background: transparent; color: #b7e4c7; margin-top: 4px; }
+.menu-btn.cancel-btn:hover { color: white; }
+
+/* ==================== INPUTS ==================== */
+.text-input {
+  padding: 11px 14px;
+  border-radius: 8px;
+  border: 1px solid #2d6a4f;
+  background: #0d2318;
+  color: white;
+  font-size: 1rem;
+  width: 100%;
+}
+.text-input:focus { outline: none; border-color: #52b788; }
+
+/* ==================== MODE TOGGLE ==================== */
+.mode-toggle { display: flex; gap: 8px; }
+.mode-btn {
+  flex: 1;
+  padding: 10px;
+  border-radius: 8px;
+  border: 2px solid #2d6a4f;
+  background: transparent;
+  color: #b7e4c7;
+  font-size: 0.9rem;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.mode-btn.active { background: #2d6a4f; color: white; }
+.mode-btn:hover { border-color: #52b788; }
+
+/* ==================== ROOM LINK BOX ==================== */
+.room-link-box {
+  background: rgba(0,0,0,0.3);
+  border-radius: 10px;
+  padding: 14px;
+  margin: 16px 0;
+}
+.room-code {
+  font-size: 2.4rem;
+  font-weight: bold;
+  color: #52b788;
+  letter-spacing: 6px;
+  margin: 6px 0;
+}
+.room-link {
+  display: block;
+  font-size: 0.75rem;
+  color: #52b788;
+  word-break: break-all;
+  margin-bottom: 10px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.room-link:hover { color: #b7e4c7; }
+
+/* ==================== WAITING PLAYER LIST ==================== */
+.player-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 14px 0;
+}
+.player-entry {
+  background: rgba(45,106,79,0.3);
+  border: 1px solid #2d6a4f;
+  border-radius: 8px;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.player-entry .seat-num {
+  background: #2d6a4f;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 0.9rem;
+}
+.player-entry.empty { opacity: 0.4; }
+.hint { color: #74c69d; font-size: 0.85rem; margin: 8px 0; }
+
+/* ==================== BIDDING ==================== */
+.bid-buttons {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  margin-top: 16px;
+}
+.bid-btn {
+  padding: 12px 6px;
+  background: #2d6a4f;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 1.1rem;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.bid-btn:hover { background: #52b788; }
+
+/* ==================== GAME TABLE ==================== */
+#screen-game {
+  flex-direction: column;
+  background: #0d2318;
+  display: none;
+}
+#screen-game.active { display: flex; }
+
+#scoreboard {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  background: #081c15;
+  padding: 8px 12px;
+  border-bottom: 2px solid #2d6a4f;
+  flex-shrink: 0;
+}
+.info-box { font-size: 0.9rem; }
+.info-box span { color: #74c69d; font-weight: bold; }
+.room-code-inline { font-size: 0.8rem; }
+.small-btn {
+  padding: 6px 12px;
+  background: #d62828;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+#game-table {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+
+/* ==================== TRICK AREA ==================== */
+#trick-area {
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#trick-cards {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+}
+
+.played-card-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.played-card-label {
+  font-size: 0.75rem;
+  color: #74c69d;
+  text-align: center;
+}
+
+#message-overlay {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0,0,0,0.8);
+  padding: 8px 18px;
+  border-radius: 20px;
+  font-size: 0.95rem;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* ==================== OPPONENTS ==================== */
+#opponents-row {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  padding: 8px 12px;
+  background: rgba(0,0,0,0.2);
+  flex-shrink: 0;
+}
+
+.opponent-box {
+  background: rgba(45,106,79,0.25);
+  border: 1px solid rgba(45,106,79,0.5);
+  border-radius: 10px;
+  padding: 8px 14px;
+  min-width: 110px;
+  text-align: center;
+}
+.opponent-box.active-turn {
+  border-color: #f4a261;
+  box-shadow: 0 0 8px rgba(244,162,97,0.5);
+}
+.opponent-name {
+  font-weight: bold;
+  color: #f4a261;
+  font-size: 0.9rem;
+}
+.opponent-stats { font-size: 0.78rem; color: #b7e4c7; margin-top: 2px; }
+.card-back-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 5px;
+}
+.card-back {
+  width: 24px;
+  height: 36px;
+  background: linear-gradient(135deg, #1a5276, #2980b9);
+  border-radius: 3px;
+  border: 1px solid rgba(255,255,255,0.2);
+  margin: 0 -3px;
+}
+
+/* ==================== SOUTH / MY HAND ==================== */
+#player-south-area {
+  background: rgba(0,0,0,0.3);
+  border-top: 2px solid #2d6a4f;
+  padding: 10px;
+  flex-shrink: 0;
+}
+#my-info {
+  text-align: center;
+  margin-bottom: 6px;
+  font-size: 0.9rem;
+}
+#my-info .my-name { font-weight: bold; color: #f4a261; }
+#my-info .my-stats { color: #b7e4c7; }
+
+.card-container {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+/* ==================== CARDS ==================== */
+.card {
+  width: 60px;
+  height: 88px;
+  background: #fff;
+  color: #000;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 4px;
+  font-weight: bold;
+  font-size: 0.95rem;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.15s ease;
+  box-shadow: 0 3px 6px rgba(0,0,0,0.3);
+  margin: 0 -10px;
+  position: relative;
+}
+.card:hover {
+  transform: translateY(-18px);
+  z-index: 10;
+  margin: 0 -6px;
+}
+.card.red { color: #d62828; }
+.card.black { color: #000; }
+.card.joker { color: #7b2d8b; background: linear-gradient(135deg, #fff 60%, #f3e5f5); }
+.card.disabled { cursor: not-allowed; opacity: 0.5; }
+.card.disabled:hover { transform: none; margin: 0 -10px; }
+.card-suit { font-size: 1.2rem; align-self: center; }
+.card-bottom { align-self: flex-end; }
+
+/* Played card in trick area */
+.played-card-wrapper .card {
+  margin: 0;
+  cursor: default;
+  width: 56px;
+  height: 80px;
+}
+.played-card-wrapper .card:hover {
+  transform: none;
+}
+
+/* ==================== ROUND / GAME END ==================== */
+.score-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 14px 0;
+}
+.score-table th, .score-table td {
+  padding: 8px 12px;
+  border: 1px solid #2d6a4f;
+  text-align: center;
+}
+.score-table th { background: #2d6a4f; }
+.score-table .winner-row { background: rgba(82,183,136,0.2); font-weight: bold; }
+
+/* ==================== TRICK TOAST ==================== */
+.trick-toast {
+  position: fixed;
+  top: 70px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(8,28,21,0.95);
+  border: 1px solid #52b788;
+  border-radius: 10px;
+  padding: 10px 24px;
+  font-size: 1rem;
+  color: #52b788;
+  font-weight: bold;
+  z-index: 999;
+  transition: opacity 0.4s;
+}
+.trick-toast.hidden { display: none; }
+
+/* ==================== HOW TO PLAY ==================== */
+.howto-content { text-align: left; margin-top: 14px; }
+.howto-content h3 { color: #52b788; margin: 14px 0 6px; }
+.howto-content ul { padding-left: 18px; }
+.howto-content li { margin-bottom: 6px; font-size: 0.9rem; color: #d8f3dc; line-height: 1.5; }
+
+/* ==================== RESPONSIVE ==================== */
+@media (max-width: 600px) {
+  .dashboard-card, .dashboard-card.wide { width: 95vw; padding: 24px 16px; }
+  .card { width: 46px; height: 68px; font-size: 0.8rem; margin: 0 -8px; }
+  .card:hover { margin: 0 -4px; }
+  #scoreboard { font-size: 0.75rem; padding: 6px; }
+}

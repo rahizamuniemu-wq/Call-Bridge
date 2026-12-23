@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Call Bridge Card Game</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ==================== DASHBOARD / MAIN MENU ==================== -->
+  <div id="dashboard-screen" class="screen active">
+    <div class="dashboard-card">
+      <h1 class="game-title">♠ CALL BRIDGE ♠</h1>
+      <p class="subtitle">Select a mode to play</p>
+
+      <div class="menu-options" id="main-menu">
+        <button class="menu-btn primary" onclick="showDifficultyScreen('bot')">🤖 Play with Bot</button>
+        <button class="menu-btn primary" onclick="showDifficultyScreen('friends')">👥 Play with Friends</button>
+        <button class="menu-btn secondary" onclick="openSettings()">⚙️ Settings</button>
+        <button class="menu-btn secondary" onclick="openMenuInfo()">ℹ️ How to Play</button>
+      </div>
+
+      <!-- Difficulty Selection View -->
+      <div class="menu-options hidden" id="difficulty-menu">
+        <h2 id="selected-mode-title">Select Difficulty</h2>
+        <button class="menu-btn diff-btn easy" onclick="startGame('easy')">🟢 Easy</button>
+        <button class="menu-btn diff-btn medium" onclick="startGame('medium')">🟡 Medium</button>
+        <button class="menu-btn diff-btn hard" onclick="startGame('hard')">🔴 Hard</button>
+        <button class="menu-btn cancel-btn" onclick="showMainMenu()">← Back to Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GAME TABLE SCREEN ==================== -->
+  <div id="game-screen" class="screen">
+    <!-- Top Info Bar -->
+    <header id="scoreboard">
+      <div class="info-box">Round: <span id="round-num">1</span> / 5</div>
+      <div class="info-box">Mode: <span id="game-mode-display">Bot (Easy)</span></div>
+      <div class="info-box">Turn: <span id="current-turn">South</span></div>
+      <div class="info-box">Lead: <span id="lead-suit">None</span></div>
+      <button class="small-btn" onclick="returnToDashboard()">Quit</button>
+    </header>
+
+    <!-- Game Table -->
+    <div id="game-table">
+      <!-- Player North (Top) -->
+      <div class="player-slot north" id="player-north">
+        <div class="player-info">
+          <span class="name" id="name-north">North (AI)</span>
+          <span class="stats">Call: <b id="call-north">-</b> | Tricks: <b id="tricks-north">0</b></span>
+        </div>
+        <div class="hand card-count" id="hand-north">13 Cards</div>
+      </div>
+
+      <!-- Player West (Left) -->
+      <div class="player-slot west" id="player-west">
+        <div class="player-info">
+          <span class="name" id="name-west">West (AI)</span>
+          <span class="stats">Call: <b id="call-west">-</b> | Tricks: <b id="tricks-west">0</b></span>
+        </div>
+        <div class="hand card-count" id="hand-west">13 Cards</div>
+      </div>
+
+      <!-- Center Play Area -->
+      <div id="trick-area">
+        <div class="played-card-slot north-card" id="slot-north"></div>
+        <div class="played-card-slot west-card" id="slot-west"></div>
+        <div class="played-card-slot east-card" id="slot-east"></div>
+        <div class="played-card-slot south-card" id="slot-south"></div>
+        <div id="message-overlay">Welcome to Call Bridge!</div>
+      </div>
+
+      <!-- Player East (Right) -->
+      <div class="player-slot east" id="player-east">
+        <div class="player-info">
+          <span class="name" id="name-east">East (AI)</span>
+          <span class="stats">Call: <b id="call-east">-</b> | Tricks: <b id="tricks-east">0</b></span>
+        </div>
+        <div class="hand card-count" id="hand-east">13 Cards</div>
+      </div>
+
+      <!-- Player South (You - Bottom) -->
+      <div class="player-slot south" id="player-south">
+        <div class="player-info">
+          <span class="name">South (You)</span>
+          <span class="stats">Call: <b id="call-south">-</b> | Tricks: <b id="tricks-south">0</b></span>
+        </div>
+        <div class="hand card-container" id="hand-south"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bidding Modal Overlay -->
+  <div id="bidding-modal" class="modal hidden">
+    <div class="modal-content">
+      <h2>Place Your Call (Bid)</h2>
+      <p>How many tricks will you win? (1 - 13)</p>
+      <div class="bid-buttons" id="bid-buttons"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
