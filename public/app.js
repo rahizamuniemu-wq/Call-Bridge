@@ -1,5 +1,11 @@
 // ==================== SOCKET SETUP ====================
-const socket = io();
+// Force websocket transport — required for Render deployment to work correctly
+const socket = io({ transports: ['websocket'] });
+
+// Keep-alive ping every 25 seconds so Render free tier doesn't spin down mid-game
+setInterval(() => {
+  fetch('/ping').catch(() => {});
+}, 25000);
 
 // ==================== STATE ====================
 let myId = null;

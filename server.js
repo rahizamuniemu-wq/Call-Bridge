@@ -6,9 +6,17 @@ const crypto = require('crypto');
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server);
+
+// Force websocket-only transport so Render doesn't split connections across instances
+const io = new Server(server, {
+  transports: ['websocket'],
+  cors: { origin: '*' }
+});
 
 app.use(express.static(path.join(__dirname, 'public')));
+
+// Health check endpoint — keeps Render free instance alive
+app.get('/ping', (req, res) => res.send('pong'));
 
 // rooms[roomId] = { players, gameState, ... }
 const rooms = {};
