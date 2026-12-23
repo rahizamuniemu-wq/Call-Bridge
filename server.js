@@ -9,14 +9,30 @@ const server = http.createServer(app);
 
 // Force websocket-only transport so Render doesn't split connections across instances
 const io = new Server(server, {
-  transports: ['websocket'],
-  cors: { origin: '*' }
+  transports: ['websocket', 'polling'], // allow both but prefer websocket
+  allowEIO3: true,
+  cors: {
+    origin: '*',
+    methods: ['GET', 'POST']
+  },
+  // Increase ping timeouts to prevent reconnections
+  pingTimeout: 60000,
+  pingInterval: 25000,
 });
 
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Health check endpoint — keeps Render free instance alive
 app.get('/ping', (req, res) => res.send('pong'));
+
+// Self-ping every 14 minutes to prevent Render free tier spindown
+const RENDER_URL = process.env.RENDER_EXTERNAL_URL;
+if (RENDER_URL) {
+  setInterval(() => {
+    const https = require('https');
+    https.get(`${RENDER_URL}/ping`, () => {}).on('error', () => {});
+  }, 14 * 60 * 1000);
+}
 
 // rooms[roomId] = { players, gameState, ... }
 const rooms = {};
@@ -436,12 +452,14 @@ io.on('connection', (socket) => {
 
   socket.on('createRoom', ({ mode, name }) => {
     const roomId = createRoom(mode, socket.id, name || 'Player');
+    console.log(`createRoom: roomId=${roomId}, mode=${mode}, name=${name}`);
     socket.join(roomId);
     socket.emit('roomCreated', { roomId });
     broadcastRoomState(roomId);
   });
 
   socket.on('joinRoom', ({ roomId, name }) => {
+    console.log(`joinRoom attempt: roomId=${roomId}, name=${name}, existing rooms=${Object.keys(rooms).join(',')}`);
     const room = getRoomSafe(roomId);
     if (!room) return socket.emit('joinError', 'Room not found');
     if (room.players.length >= room.maxPlayers) return socket.emit('joinError', 'Room is full');
